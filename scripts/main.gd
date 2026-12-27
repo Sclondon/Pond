@@ -25,6 +25,7 @@ func _ready() -> void:
 	add_child(layer)
 	hud = PondHud.new()
 	layer.add_child(hud)
+	camera.blocked = func(p: Vector2) -> bool: return hud.holder.get_global_rect().has_point(p)
 	view.bind(model)
 	hud.bind(model)
 	hud.add_pressed.connect(func(s: int) -> void:

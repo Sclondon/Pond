@@ -4,7 +4,8 @@ A pond simulator where you steer the ecology. A small 3D pond in a diorama block
 water and mud show in section at the front: turn it, zoom in, look at it from above and from below the waterline.
 Drop in species or take them out, nudge the sun, rain, warmth and nutrient runoff, and the food web reacts on its own.
 
-Started 2026-12-26. Godot 4.8, GL Compatibility, portrait, phone first. Local repo only, no remote, not on the arcade.
+Started 2026-12-26. Godot 4.8, GL Compatibility, portrait, phone first. On the arcade as **Pond** (early access) since
+2026-12-26: repo github.com/Sclondon/Pond, web build served from `https://sclondon.github.io/Pond/build/`.
 
 ## Controls (all on screen)
 
@@ -57,6 +58,9 @@ B="/c/Program Files/Blender Foundation/Blender 4.3/blender.exe"
 "$G" --headless --path . --audio-driver Dummy --fixed-fps 60 -s res://tests/smoke.gd </dev/null
 "$G" --path . --audio-driver Dummy --position 400,1500 --resolution 390x844 -s res://tests/shots.gd -- --out=<dir> </dev/null
 "$G" --headless --path . -s res://tools/model_run.gd -- runoff=1 rain=0.7 warmth=0.9 </dev/null
+"$G" --headless --path . -s res://tests/model_test.gd </dev/null
+"$G" --path . --audio-driver Dummy --position 400,1500 --resolution 390x844 -s res://tests/touch_test.gd </dev/null
+"$G" --headless --path . --export-release "Web" build/index.html && node tools/patch_web_gl.js build/index.js   # web build: always patch
 "$B" -b --factory-startup --python tools/build_pond_ground.py     # also build_heron.py, build_snail.py
 "$B" -b --factory-startup --python tools/look_model.py -- <abs path to .glb> <out.png> [clip frame]
 ```
@@ -66,9 +70,16 @@ B="/c/Program Files/Blender Foundation/Blender 4.3/blender.exe"
 - `tests/smoke.gd`: loads, runs, presses add and take-away, moves a condition; PASSED/FAILED.
 - `tests/shots.gd`: pictures at the window's size (the default view, the front section, from just above the water,
   a rainy bloom).
-- More are owed: see CLAUDE.md.
+- `tests/model_test.gd` (headless): same inputs give the same pond; 16 slider corners x 400 days stay finite and
+  in range; every species taken to nothing stays gone and + brings it back; hot runoff kills the fish; herons come
+  to plenty and leave when it is gone.
+- `tests/touch_test.gd` (real window): fake touches on every card, - and +, every slider (tap and drag), a drag on
+  the pond (turns), a drag starting on the tray (must not turn), a pinch (zooms).
+- `tests/attract.gd`: the preview film's run (24 s, Movie Maker at 360x640 through a temporary `override.cfg`;
+  cut into three staggered 16 s columns for the arcade's 960x540 film).
 
 ## Sources
 
 - Font: Fredoka (Google Fonts, SIL OFL, `fonts/Fredoka-OFL.txt`).
-- Everything else is made here or comes from GameCommon.
+- Everything else is made here (Blender scripts in `tools/`, pictures painted by them) or comes from GameCommon
+  (its creatures and plants are built by its own Blender scripts, copied alongside). No outside art, photos or mocap.

@@ -41,6 +41,10 @@ const STRESS_MARK := ["", "food", "oxygen", "eaten", "light", "cold", ""]
 var model: PondModel
 var selected := PondModel.FISH
 var tray: Control
+## The tray is drawn into its own picture (a SubViewport), re-made only when something on it changes: drawn
+## straight onto the screen its many code-drawn shapes cost ~520 draw calls every frame (each polygon is a call).
+var holder: SubViewportContainer
+var tray_view: SubViewport
 var cards: Array = []
 var graph: Control
 var add_button: Control
@@ -51,9 +55,21 @@ var sliders := {}
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder = SubViewportContainer.new()
+	holder.stretch = true
+	holder.mouse_filter = Control.MOUSE_FILTER_STOP
+	var premult := CanvasItemMaterial.new()
+	premult.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA   # the picture is drawn over a clear background
+	holder.material = premult
+	add_child(holder)
+	tray_view = SubViewport.new()
+	tray_view.transparent_bg = true
+	tray_view.disable_3d = true
+	tray_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	holder.add_child(tray_view)
 	tray = Tray.new()
 	tray.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(tray)
+	tray_view.add_child(tray)
 	for s in PondModel.SPECIES:
 		var c := Card.new()
 		c.hud = self
@@ -77,8 +93,23 @@ func _ready() -> void:
 		sl.changed.connect(func(v: float) -> void: condition_changed.emit(k, v))
 		tray.add_child(sl)
 		sliders[k] = sl
+	for c: CanvasItem in [tray] + tray.get_children():
+		c.draw.connect(_retake)
+	tray_view.size_changed.connect(_retake)
 	resized.connect(_layout)
 	_layout()
+
+
+## Makes the tray's picture again this frame (called whenever any part of it redraws).
+func _retake() -> void:
+	tray_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Where a part of the tray is on screen (the tray is drawn in its own picture).
+func screen_rect(part: Control) -> Rect2:
+	var r := part.get_global_rect()
+	r.position += holder.get_global_rect().position
+	return r
 
 
 func bind(new_model: PondModel) -> void:
@@ -112,8 +143,12 @@ func _layout() -> void:
 	var w := size.x
 	var pad := 14.0
 	var tray_h := 520.0
-	tray.position = Vector2(pad, size.y - tray_h - pad)
-	tray.size = Vector2(w - pad * 2.0, tray_h)
+	# as wide as a portrait screen at most: on a landscape or desktop screen it sits bottom middle
+	var tw := minf(w - pad * 2.0, 720.0 - pad * 2.0)
+	holder.position = Vector2((w - tw) * 0.5, size.y - tray_h - pad)
+	holder.size = Vector2(tw, tray_h)
+	tray.position = Vector2.ZERO
+	tray.size = Vector2(tw, tray_h)
 	var inner := tray.size.x - 28.0
 	var gap := 8.0
 	var cw := (inner - gap * 6.0) / 7.0

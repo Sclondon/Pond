@@ -2,7 +2,8 @@ class_name OrbitCamera
 extends Camera3D
 ## Turns round the diorama and zooms: one finger (or the mouse) drags to turn and tilt, two fingers pinch to zoom
 ## and turn, the wheel zooms. It tilts from well above to below the waterline (looking in through the pond's
-## cut front). Reads only input the UI did not take (`_unhandled_input`).
+## cut front). Touches are read in `_input` (the arcade notes: a Control must not be able to take them first), and
+## `blocked` says which screen points belong to the UI: a finger that goes down there never turns the camera.
 
 @export var target := Vector3(0.0, -0.25, 0.4)
 @export var yaw := 0.45                  ## radians round the up axis; 0 looks from the front (+z)
@@ -17,7 +18,10 @@ extends Camera3D
 ## bottom does not cover it.
 @export var lift := 0.0
 
+## Callable(Vector2) -> bool: true where the UI is (touches starting there are left alone).
+var blocked: Callable
 var _touches := {}
+var _ignored := {}
 var _pinch_from := 0.0
 var _pinch_angle := 0.0
 var _goal_yaw := 0.0
@@ -32,18 +36,32 @@ func _ready() -> void:
 	_place()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _over_ui(p: Vector2) -> bool:
+	return blocked.is_valid() and blocked.call(p)
+
+
+func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
+			if _over_ui(event.position):
+				_ignored[event.index] = true
+				return
 			_touches[event.index] = event.position
 		else:
 			_touches.erase(event.index)
+			_ignored.erase(event.index)
 		if _touches.size() == 2:
 			var p: Array = _touches.values()
 			_pinch_from = (p[0] as Vector2).distance_to(p[1])
 			_pinch_angle = ((p[1] as Vector2) - (p[0] as Vector2)).angle()
 	elif event is InputEventScreenDrag:
+		if _ignored.has(event.index):
+			return
 		if not _touches.has(event.index):
+			# a finger whose going-down was lost (iPhones do this): take it up, unless it is on the UI
+			if _over_ui(event.position):
+				_ignored[event.index] = true
+				return
 			_touches[event.index] = event.position
 		if _touches.size() == 1:
 			_turn(event.relative)
@@ -59,7 +77,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pinch_angle = ang
 		else:
 			_touches[event.index] = event.position
-	elif event is InputEventMouseButton and event.pressed:
+	elif event is InputEventMouseButton and event.pressed and not _over_ui(event.position):
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom(0.9)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:

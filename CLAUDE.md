@@ -73,18 +73,40 @@ Read `README.md` first. "Pond" is a **placeholder name** (Claude's, not the user
 - `blender_lib.tube_inside_out` checks every lofted part: side faces against their own axis segment, caps along it.
 - Looked at from four sides with `tools/look_model.py` (heron also posed mid-strike and mid-stride).
 
-## Current state (2026-12-26, first pass: layout and shaping)
+## Decision: the tray is drawn into its own picture (Claude's pick, 2026-12-26)
 
-Loads and runs; headless smoke passes; pictures at 390x844 checked. The model's numbers are a first tuning: the
-default pond settles (algae and larvae cycle), runoff makes blooms, hot plus runoff kills the fish, cold slows all.
+- **What**: `PondHud` puts the tray in a SubViewport (inside a SubViewportContainer, which passes touches on) that is
+  re-made only when a part of it redraws (each part's `draw` signal sets `UPDATE_ONCE`): on model ticks (twice a
+  second) and while a control is touched. The container draws it with premultiplied alpha (the picture has a clear
+  background).
+- **Why**: Godot 4's 2D renderer gives every code-drawn polygon, circle and rounded box its own draw call; the tray
+  cost ~520 calls and ~6 ms of CPU every frame on a fast desktop (the whole 3D pond is 36 calls). Found in the
+  release check: 33 fps in Chrome on an RTX 4080. After: 37 calls, ~1 ms a frame, 159 fps in the same browser.
+- **Best practice**: caching static or slow-changing UI in a viewport texture (Godot docs, "Using Viewports": render
+  target update modes) rather than redrawing it each frame. **Alternative**: bake each symbol to a texture (rects
+  batch), which would still leave the rounded boxes and circles as separate calls.
+- Parts of the tray are in the SubViewport's coordinates: use `hud.screen_rect(part)` for where they are on screen,
+  and `hud.holder` for the tray's screen rectangle (the camera ignores fingers that go down on it).
 
-## Tests owed (the user's rule: none while the layout is being shaped; run these once it is set)
+## On the arcade (2026-12-26, the user: "Put it on the arcade")
 
-- Model: determinism (same inputs, same pond); every species can go extinct and come back by +; no NaN or negative
-  amounts under every slider extreme; the bloom -> oxygen crash -> fish kill chain; herons arrive and leave.
-- Touch: drag, pinch and twist in a real window (fake window-pixel touches); every card, button and slider hit at
-  phone sizes; drags on the tray must not turn the camera.
-- Layout: short portrait (720x1170), landscape, desktop 1280x720.
-- Performance on a phone-sized budget (draws, triangles, frame time; grass and weather at low quality).
-- Web export (none yet), `attract.gd` for the preview film, a dev panel.
-- A four-side look at the in-game diorama from the back and below; heron clips as a short GIF once motion matters.
+- Cart **Pond** (placeholder name), early access, no code, no scores, not in Featured, on mobile, portrait (9:16):
+  all Claude's picks. Film `public/game-recordings/Pond.mp4` (three staggered portrait columns from
+  `tests/attract.gd`), still `public/game-recordings/stills/Pond.jpg`.
+- Web export: `export_presets.cfg` (from Sirocco: `touch-action:none`, pixel ratio capped at 2; virtual keyboard
+  off; tests, tools, art, docs, the perch's unused full models and the creatures' build tools left out). Always run
+  `node tools/patch_web_gl.js build/index.js` after exporting. Download ~35 MB (pck 3.1 MB, the engine 32 MB).
+- Touch is read in `_input` (the arcade notes); a finger whose going-down was lost (iPhones) is taken up by its
+  first drag unless it is on the tray.
+
+## Current state (2026-12-26)
+
+Layout, model and touch checked at the release stopping point (see Tests below). Known and waiting for the user's
+feedback, not changed: life is hard to see from above, the perch bunch up, the banks are sparse, the heron has no
+flight.
+
+## Tests
+
+- `tests/model_test.gd`, `tests/touch_test.gd`, `tests/smoke.gd` (with `--fixed-fps 60`), `tests/shots.gd` (README).
+- Layouts looked at: 390x844, 720x1170, 844x390 (landscape: the tray sits bottom middle at portrait width), 1280x720.
+- Still owed: a real phone (touch, frame rate, the first-load shader pause), sound (there is none yet), a dev panel.
