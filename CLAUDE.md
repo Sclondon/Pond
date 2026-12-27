@@ -109,4 +109,5 @@ flight.
 
 - `tests/model_test.gd`, `tests/touch_test.gd`, `tests/smoke.gd` (with `--fixed-fps 60`), `tests/shots.gd` (README).
 - Layouts looked at: 390x844, 720x1170, 844x390 (landscape: the tray sits bottom middle at portrait width), 1280x720.
-- Still owed: a real phone (touch, frame rate, the first-load shader pause), sound (there is none yet), a dev panel.
+- Still owed: a real phone (touch, frame rate, load time), sound (there is none yet), a dev panel. Live: game commit
+  d60c0da, site PR #332.
